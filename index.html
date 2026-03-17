@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spot the Fake - AI Review Detector</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(to right, #8e72dc, #75b7e4);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+    }
+    h1 {
+      font-size: 3em;
+      margin-bottom: 0.3em;
+    }
+    p.subtext {
+      font-size: 1.2em;
+      color: #e0e0e0;
+      margin-bottom: 2em;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      padding: 2em;
+      border-radius: 20px;
+      width: 90%;
+      max-width: 500px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+    }
+    textarea {
+      width: 100%;
+      height: 120px;
+      border-radius: 12px;
+      border: none;
+      padding: 1em;
+      font-size: 1em;
+      resize: none;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .likes-section, .rating-section {
+      margin-top: 1em;
+    }
+    .like-btn {
+      font-size: 1.5em;
+      background: none;
+      border: none;
+      cursor: pointer;
+      margin: 0 10px;
+      color: white;
+      transition: transform 0.2s ease;
+    }
+    .like-btn:hover {
+      transform: scale(1.2);
+    }
+    .like-count {
+      font-size: 1.1em;
+      margin-left: 5px;
+      color: #ffd;
+    }
+    .star {
+      font-size: 2em;
+      color: #ccc;
+      cursor: pointer;
+      transition: color 0.3s;
+    }
+    .star.selected {
+      color: gold;
+    }
+    button {
+      margin-top: 1.2em;
+      padding: 0.8em 2em;
+      background-color: #28a745;
+      color: white;
+      border: none;
+      font-size: 1.1em;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    button:hover {
+      background-color: #218838;
+    }
+    #result {
+      margin-top: 2em;
+      padding: 1em;
+      border-radius: 12px;
+      font-weight: bold;
+      font-size: 1.2em;
+      display: none;
+    }
+    .real {
+      background-color: #e0fbe0;
+      color: #2e7d32;
+    }
+    .fake {
+      background-color: #fbe0e0;
+      color: #d32f2f;
+    }
+    footer {
+      margin-top: 4em;
+      font-size: 0.9em;
+      color: #ccc;
+    }
+  </style>
+</head>
+<body>
+  <h1>Spot the Fake. Instantly.</h1>
+  <p class="subtext">Detect fake reviews in real-time using the power of AI.</p>
+
+  <div class="card">
+    <textarea id="reviewInput" placeholder="Enter your review here..."></textarea>
+
+    <!-- Likes Section -->
+    <div class="likes-section">
+      <p>Do you like this review?</p>
+      <button class="like-btn" onclick="addLike()">
+        👍 <span id="likeCount" class="like-count">0</span>
+      </button>
+    </div>
+
+    <!-- Rating Section -->
+    <div class="rating-section">
+      <p>Rate this product:</p>
+      <span class="star" onclick="setRating(1)">★</span>
+      <span class="star" onclick="setRating(2)">★</span>
+      <span class="star" onclick="setRating(3)">★</span>
+      <span class="star" onclick="setRating(4)">★</span>
+      <span class="star" onclick="setRating(5)">★</span>
+    </div>
+
+    <button onclick="checkReview()">Detect Review</button>
+    <div id="result"></div>
+  </div>
+
+  <footer>
+    © 2025 - Ihsan's AI Review Project
+  </footer>
+
+  <script>
+    let likeCount = 0;
+    let rating = 0;
+
+    function addLike() {
+      likeCount++;
+      document.getElementById("likeCount").innerText = likeCount;
+    }
+
+    function setRating(value) {
+      rating = value;
+      document.querySelectorAll(".star").forEach((star, index) => {
+        star.classList.toggle("selected", index < value);
+      });
+    }
+
+    async function checkReview() {
+      const review = document.getElementById("reviewInput").value.trim();
+      const resultDiv = document.getElementById("result");
+      resultDiv.style.display = "block";
+
+      if (!review || rating === 0) {
+        resultDiv.innerText = "⚠️ Please write a review and give a rating.";
+        resultDiv.className = "fake";
+        return;
+      }
+
+      resultDiv.innerText = "⏳ Analyzing review...";
+      resultDiv.className = "";
+
+      try {
+        const res = await fetch("http://127.0.0.1:5000/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ 
+            review, 
+            rating, 
+            likeCount
+          })
+        });
+
+        const data = await res.json();
+        const prediction = data.prediction.toLowerCase();
+        const confidence = (data.probability * 100).toFixed(2);
+
+        if (prediction === "real") {
+          resultDiv.className = "real";
+          resultDiv.innerText = `✅ REAL Review (Confidence: ${confidence}%)`;
+        } else {
+          resultDiv.className = "fake";
+          resultDiv.innerText = `⚠️ FAKE Review (Confidence: ${confidence}%)`;
+        }
+      } catch (err) {
+        resultDiv.className = "fake";
+        resultDiv.innerText = "❌ Error connecting to the AI server.";
+      }
+    }
+  </script>
+</body>
+</html>

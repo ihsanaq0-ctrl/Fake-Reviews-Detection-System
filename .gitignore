@@ -1,0 +1,24 @@
+# Ignore dataset
+Preprocessed Fake Reviews Detection Dataset.csv
+
+# Ignore model files
+*.pkl
+
+# Ignore numpy arrays
+*.npy
+
+# Ignore BERT model & tokenizer folders
+bert_model/
+bert_tokenizer/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environment
+venv/
+env/
+
+# System files
+.DS_Store
+Thumbs.db
